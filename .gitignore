@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+# Local tooling (verification helpers, not part of the project)
+.tools/
+# AWS SAM
+.aws-sam/
+samconfig.toml
+# Secrets / local env
+.env
+.env.*
+*.pem
+*.key
+credentials
+# Load test output
+loadtest-*.txt
+regressions.csv
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
