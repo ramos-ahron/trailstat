@@ -1,0 +1,45 @@
+[project]
+name = "trailstat"
+version = "1.0.0"
+description = "Serverless fitness-activity analysis API (AWS Lambda, API Gateway, S3, DynamoDB)"
+requires-python = ">=3.12"
+license = "MIT"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["src/trailstat"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_empty = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+strict = true
+warn_unused_ignores = true
+files = ["src", "tests", "scripts"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*", "moto.*", "locust.*", "gevent.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "scripts.loadtest.locustfile"
+disallow_untyped_decorators = false
+disallow_subclassing_any = false  # locust is not installed in CI; it resolves to Any
