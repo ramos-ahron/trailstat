@@ -1,0 +1,212 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  trailstat - serverless fitness-activity analysis API
+  (API Gateway REST API -> Lambda container image -> S3 + DynamoDB).
+
+Parameters:
+  ImageUri:
+    Type: String
+    Description: Full ECR image URI (with tag or digest) of the Lambda container image.
+    AllowedPattern: ^[0-9]{12}\.dkr\.ecr\.[a-z0-9-]+\.amazonaws\.com/.+[:@].+$
+    ConstraintDescription: Must look like 123456789012.dkr.ecr.us-east-1.amazonaws.com/repo:tag
+  ThrottleRateLimit:
+    Type: Number
+    Default: 50
+    MinValue: 1
+    MaxValue: 100
+    Description: Steady-state request cap (req/s) for the whole API. Lower it to cut worst-case cost.
+  ThrottleBurstLimit:
+    Type: Number
+    Default: 100
+    MinValue: 1
+    MaxValue: 200
+    Description: Burst request cap for the whole API.
+
+Globals:
+  Function:
+    Timeout: 10
+    MemorySize: 512
+    Architectures:
+      - x86_64
+
+Resources:
+  # ---------------------------------------------------------------- storage
+  RawBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - BucketKeyEnabled: true
+            ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-raw-uploads
+            Status: Enabled
+            Prefix: raw/
+            ExpirationInDays: 30
+          - Id: abort-incomplete-multipart
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  RawBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref RawBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt RawBucket.Arn
+              - !Sub "${RawBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  ActivitiesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: gsi_pk
+          AttributeType: S
+        - AttributeName: created_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: by-created-at
+          KeySchema:
+            - AttributeName: gsi_pk
+              KeyType: HASH
+            - AttributeName: created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: INCLUDE
+            NonKeyAttributes:
+              - name
+              - source_format
+              - distance_m
+              - moving_time_s
+
+  # ---------------------------------------------------------------- compute
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-api"
+      RetentionInDays: 7
+
+  ApiFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: least-privilege
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "${ApiLogGroup.Arn}:*"
+              - Sid: PutRawUploads
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "${RawBucket.Arn}/raw/*"
+              - Sid: ReadWriteActivities
+                Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:GetItem
+                Resource: !GetAtt ActivitiesTable.Arn
+              - Sid: ListActivities
+                Effect: Allow
+                Action: dynamodb:Query
+                Resource: !Sub "${ActivitiesTable.Arn}/index/by-created-at"
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      ImageUri: !Ref ImageUri
+      Role: !GetAtt ApiFunctionRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref ApiLogGroup
+      Environment:
+        Variables:
+          BUCKET_NAME: !Ref RawBucket
+          TABLE_NAME: !Ref ActivitiesTable
+      Events:
+        Health:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /health
+            Method: GET
+        CreateActivity:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /activities
+            Method: POST
+        ListActivities:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /activities
+            Method: GET
+        GetActivity:
+          Type: Api
+          Properties:
+            RestApiId: !Ref Api
+            Path: /activities/{id}
+            Method: GET
+
+  Api:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      EndpointConfiguration:
+        Type: REGIONAL
+      # Cost guard: caps request rate so a runaway client cannot generate a large bill.
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingRateLimit: !Ref ThrottleRateLimit
+          ThrottlingBurstLimit: !Ref ThrottleBurstLimit
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the deployed API (no trailing slash)
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/prod"
+  RawBucketName:
+    Value: !Ref RawBucket
+  ActivitiesTableName:
+    Value: !Ref ActivitiesTable
+  FunctionName:
+    Value: !Ref ApiFunction
