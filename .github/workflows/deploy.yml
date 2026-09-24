@@ -1,0 +1,103 @@
+name: Deploy
+
+# Runs on every merge to main: tests -> build image -> push to ECR -> sam deploy -> smoke test.
+# Authenticates to AWS with GitHub OIDC (no long-lived keys). Required repository VARIABLES
+# (Settings > Secrets and variables > Actions > Variables): AWS_ROLE_ARN, AWS_REGION,
+# ECR_REPOSITORY, STACK_NAME. Optional: THROTTLE_RATE_LIMIT (default 50 req/s) and
+# THROTTLE_BURST_LIMIT (default 100) to cap the API's request rate, and so its worst-case cost.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write # request the OIDC token
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: test
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  deploy:
+    name: build-and-deploy
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      STACK_NAME: ${{ vars.STACK_NAME }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image
+        id: image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE_URI="${REGISTRY}/${ECR_REPOSITORY}:${GITHUB_SHA}"
+          # --provenance=false: Lambda rejects the OCI index that attestation manifests create.
+          docker build --platform linux/amd64 --provenance=false -t "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+          echo "uri=${IMAGE_URI}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up SAM CLI
+        uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+          version: 1.170.0
+
+      - name: Validate template
+        run: sam validate --lint --region "$AWS_REGION"
+
+      - name: Deploy with SAM
+        env:
+          IMAGE_URI: ${{ steps.image.outputs.uri }}
+          THROTTLE_RATE: ${{ vars.THROTTLE_RATE_LIMIT || '50' }}
+          THROTTLE_BURST: ${{ vars.THROTTLE_BURST_LIMIT || '100' }}
+        run: |
+          sam deploy \
+            --template-file template.yaml \
+            --stack-name "$STACK_NAME" \
+            --region "$AWS_REGION" \
+            --capabilities CAPABILITY_IAM \
+            --parameter-overrides "ImageUri=${IMAGE_URI}" \
+              "ThrottleRateLimit=${THROTTLE_RATE}" "ThrottleBurstLimit=${THROTTLE_BURST}" \
+            --resolve-s3 \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset
+
+      - name: Look up API URL
+        id: api
+        run: |
+          URL=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          echo "url=${URL}" >> "$GITHUB_OUTPUT"
+          echo "API URL: ${URL}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Smoke test deployed API
+        env:
+          API_URL: ${{ steps.api.outputs.url }}
+        run: python -m scripts.smoke_test "$API_URL"
