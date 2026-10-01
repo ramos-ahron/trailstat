@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 892 432" width="892" height="432" role="img" aria-labelledby="architecture-title architecture-desc">
+<title id="architecture-title">trailstat architecture</title>
+<desc id="architecture-desc">A client calls API Gateway, which invokes one Lambda container that writes the raw upload to S3 and the analysis to DynamoDB; GitHub Actions pushes the image to ECR.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0883e"/></marker>
+</defs>
+<rect x="0" y="0" width="892" height="432" fill="#0d1117"/>
+<path d="M156,160 L204,160" fill="none" stroke="#8b949e" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M368,160 L416,160" fill="none" stroke="#f0883e" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+<path d="M588,144 L612.0,144.0 Q620,144 620.0,136.0 L620.0,80.0 Q620,72 628.0,72.0 L700,72" fill="none" stroke="#f0883e" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+<path d="M588,160 L700,160" fill="none" stroke="#f0883e" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+<path d="M588,176 L612.0,176.0 Q620,176 620.0,184.0 L620.0,240.0 Q620,248 628.0,248.0 L700,248" fill="none" stroke="#8b949e" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M368,328 L416,328" fill="none" stroke="#8b949e" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<path d="M502,296 L502,192" fill="none" stroke="#8b949e" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<rect x="158.25" y="137" width="43.5" height="16" fill="#0d1117"/><text x="180" y="149.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="400" fill="#8b949e" text-anchor="middle">HTTPS</text>
+<rect x="370.25" y="137" width="43.5" height="16" fill="#0d1117"/><text x="392" y="149.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="400" fill="#f0883e" text-anchor="middle">PROXY</text>
+<rect x="628.2" y="49" width="63.6" height="16" fill="#0d1117"/><text x="660" y="61.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="400" fill="#f0883e" text-anchor="middle">RAW FILE</text>
+<rect x="626.9" y="137" width="50.2" height="16" fill="#0d1117"/><text x="652" y="149.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="400" fill="#f0883e" text-anchor="middle">RESULT</text>
+<rect x="641.6" y="253" width="36.8" height="16" fill="#0d1117"/><text x="660" y="265.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="400" fill="#8b949e" text-anchor="middle">LOGS</text>
+<rect x="373.6" y="305" width="36.8" height="16" fill="#0d1117"/><text x="392" y="317.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="400" fill="#8b949e" text-anchor="middle">PUSH</text>
+<rect x="516.25" y="235" width="43.5" height="16" fill="#0d1117"/><text x="538" y="247.5" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="10" font-weight="400" fill="#8b949e" text-anchor="middle">IMAGE</text>
+<rect x="24" y="128" width="132" height="64" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<text x="90.0" y="158.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Client</text>
+<text x="90.0" y="176.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">curl, app, locust</text>
+<rect x="204" y="128" width="164" height="64" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<text x="286.0" y="158.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">API Gateway</text>
+<text x="286.0" y="176.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">REST, throttled</text>
+<rect x="416" y="128" width="172" height="64" rx="6" fill="#2d1e12" stroke="#f0883e" stroke-width="1.5"/>
+<text x="502.0" y="158.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">Lambda</text>
+<text x="502.0" y="176.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">container, Python 3.12</text>
+<rect x="700" y="40" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<text x="784.0" y="70.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">S3</text>
+<text x="784.0" y="88.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">private, 30-day expiry</text>
+<rect x="700" y="128" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<text x="784.0" y="158.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">DynamoDB</text>
+<text x="784.0" y="176.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">on-demand, GSI</text>
+<rect x="700" y="216" width="168" height="64" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<text x="784.0" y="246.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">CloudWatch Logs</text>
+<text x="784.0" y="264.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">7-day retention</text>
+<rect x="204" y="296" width="164" height="64" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<text x="286.0" y="326.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">GitHub Actions</text>
+<text x="286.0" y="344.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">OIDC role, no keys</text>
+<rect x="416" y="296" width="172" height="64" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<text x="502.0" y="326.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#e6edf3" text-anchor="middle">ECR</text>
+<text x="502.0" y="344.0" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="400" fill="#8b949e" text-anchor="middle">image per commit SHA</text>
+<line x1="24" y1="408" x2="52" y2="408" stroke="#8b949e" stroke-width="1.5"/>
+<text x="60" y="412" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">request path</text>
+<line x1="176" y1="408" x2="204" y2="408" stroke="#8b949e" stroke-width="1.5" stroke-dasharray="5,4"/>
+<text x="212" y="412" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">logs and deploy time</text>
+<rect x="384" y="402" width="28" height="12" rx="2" fill="#f0883e"/>
+<text x="420" y="412" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">where the work happens</text>
+</svg>

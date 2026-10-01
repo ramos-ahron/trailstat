@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 892 246" width="892" height="246" role="img" aria-labelledby="tests-title tests-desc">
+<title id="tests-title">Test suite by file</title>
+<desc id="tests-desc">115 pytest tests: API tests against mocked S3 and DynamoDB, then parsing, analysis, template and tooling tests.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f0883e"/></marker>
+</defs>
+<rect x="0" y="0" width="892" height="246" fill="#0d1117"/>
+<text x="24" y="28" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">115 tests collected by pytest, by file</text>
+<text x="220" y="61" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="end">test_api.py</text>
+<rect x="232" y="48" width="520.0" height="18" rx="2" fill="#f0883e"/>
+<text x="760.0" y="61" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">43</text>
+<text x="220" y="87" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="end">test_parsing.py</text>
+<rect x="232" y="74" width="459.5" height="18" rx="2" fill="#c9d1d9"/>
+<text x="699.5348837209302" y="87" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">38</text>
+<text x="220" y="113" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="end">test_analysis.py</text>
+<rect x="232" y="100" width="229.8" height="18" rx="2" fill="#c9d1d9"/>
+<text x="469.7674418604651" y="113" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">19</text>
+<text x="220" y="139" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="end">test_template.py</text>
+<rect x="232" y="126" width="96.7" height="18" rx="2" fill="#c9d1d9"/>
+<text x="336.74418604651163" y="139" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">8</text>
+<text x="220" y="165" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="end">test_geo.py</text>
+<rect x="232" y="152" width="60.5" height="18" rx="2" fill="#c9d1d9"/>
+<text x="300.4651162790698" y="165" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">5</text>
+<text x="220" y="191" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="end">test_bench_analysis.py</text>
+<rect x="232" y="178" width="12.1" height="18" rx="2" fill="#c9d1d9"/>
+<text x="252.09302325581396" y="191" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">1</text>
+<text x="220" y="217" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#e6edf3" text-anchor="end">test_count_regressions.py</text>
+<rect x="232" y="204" width="12.1" height="18" rx="2" fill="#c9d1d9"/>
+<text x="252.09302325581396" y="217" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">1</text>
+</svg>
