@@ -1,0 +1,58 @@
+{
+  "measured_at": "2026-12-13T21:00:32+00:00",
+  "python": "3.12.10",
+  "machine": "Windows AMD64, Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+  "repeats": 15,
+  "statistic": "median of repeats, after one warm-up run",
+  "rows": [
+    {
+      "format": "json",
+      "points": 1200,
+      "body_bytes": 117329,
+      "median_ms": 13.42
+    },
+    {
+      "format": "gpx",
+      "points": 1200,
+      "body_bytes": 248374,
+      "median_ms": 35.03
+    },
+    {
+      "format": "json",
+      "points": 10000,
+      "body_bytes": 977729,
+      "median_ms": 122.9
+    },
+    {
+      "format": "gpx",
+      "points": 10000,
+      "body_bytes": 2067974,
+      "median_ms": 333.39
+    },
+    {
+      "format": "json",
+      "points": 25000,
+      "body_bytes": 2444430,
+      "median_ms": 327.88
+    },
+    {
+      "format": "gpx",
+      "points": 25000,
+      "body_bytes": 5169675,
+      "median_ms": 902.1
+    },
+    {
+      "format": "json",
+      "points": 50000,
+      "body_bytes": 4888813,
+      "median_ms": 568.63
+    }
+  ],
+  "skipped_over_body_limit": [
+    {
+      "format": "gpx",
+      "points": 50000,
+      "body_bytes": 10339058
+    }
+  ]
+}
