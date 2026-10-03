@@ -103,3 +103,93 @@ The short version:
 
 </details>
 
+## API reference
+
+Base URL: `https://<api-id>.execute-api.<region>.amazonaws.com/prod`, printed as the `ApiUrl` stack output after a deploy.
+All responses are JSON.
+Errors look like `{"error": {"code": "invalid_activity", "message": "points[3].lat must be ...", "request_id": "..."}}` and never contain a stack trace.
+
+| Method and path | Purpose | Success |
+|---|---|---|
+| `POST /activities` | Analyse and store an activity | 201 with the analysis |
+| `GET /activities/{id}` | Fetch one stored analysis | 200 |
+| `GET /activities?limit=20&cursor=…` | Newest-first summaries, `limit` 1 to 100 | 200 with `items` and `next_cursor` |
+| `GET /health` | Liveness, does not touch AWS | 200 `{"status": "ok", "version": "1.0.0"}` |
+
+### `POST /activities`
+
+`Content-Type` selects the format.
+
+- `application/json`: an array of points, or `{"name"?, "max_hr"?, "points": [...]}`. A point is `{"time": ISO-8601 or epoch seconds, "lat", "lon", "ele"?, "hr"?}`, and naive timestamps are read as UTC.
+- `application/gpx+xml` (also `application/xml` and `text/xml`): GPX 1.0 or 1.1. Heart rate is read from any `<…:hr>` extension element, such as Garmin's `gpxtpx:hr`.
+
+The optional query parameter `max_hr` (100 to 250, default 190) sets the heart-rate zone basis and overrides the JSON `max_hr` field.
+Limits: 5 MB body, 50,000 points, `hr` 30 to 250 bpm, timestamps between 1970-01-01 and 9999-12-31 UTC.
+
+```bash
+curl -X POST "$API/activities" -H 'Content-Type: application/json' -d '{
+  "name": "Lunch run",
+  "points": [
+    {"time": "2024-06-01T12:00:00Z", "lat": 51.0500, "lon": -114.0700, "ele": 1045, "hr": 130},
+    {"time": "2024-06-01T12:00:10Z", "lat": 51.0501, "lon": -114.0700, "ele": 1045, "hr": 134}
+  ]}'
+curl -X POST "$API/activities?max_hr=185" -H 'Content-Type: application/gpx+xml' --data-binary @ride.gpx
+```
+
+<details><summary><b>Example 201 response</b></summary><br>
+
+```json
+{
+  "id": "0b6f…", "created_at": "2026-01-01T12:00:00.123456+00:00", "name": "Lunch run",
+  "source_format": "json", "raw_object_key": "raw/0b6f….json",
+  "analysis": {
+    "started_at": "…", "point_count": 1200, "duplicate_points_dropped": 0,
+    "distance_m": 3611.43, "elapsed_time_s": 1199.0, "moving_time_s": 1199.0,
+    "avg_speed_mps": 3.012, "avg_speed_kmh": 10.84, "avg_pace_s_per_km": 332.0,
+    "elevation": {"gain_m": 54.7, "loss_m": 25.5},
+    "splits": [{"km": 1, "distance_m": 1000.0, "time_s": 303.14, "pace_s_per_km": 303.14, "partial": false}],
+    "heart_rate": {"avg_bpm": 144.5, "max_bpm": 168, "max_hr_used": 190, "coverage": 1.0,
+                   "below_zone_1_seconds": 0.0,
+                   "zones": [{"zone": 1, "name": "Recovery", "min_pct": 50, "max_pct": 60, "seconds": 0.0}]}
+  }
+}
+```
+
+`GET /activities/{id}` returns the same shape.
+`GET /activities` items are `{id, created_at, name, source_format, distance_m, moving_time_s}`; pass `next_cursor` back as `cursor` for the next page.
+
+</details>
+
+<details><summary><b>Error codes</b></summary><br>
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `invalid_json`, `invalid_gpx`, `empty_body`, `invalid_body`, `invalid_query`, `invalid_cursor`, `invalid_id` | Malformed request |
+| 404 | `not_found` | Unknown activity or route |
+| 405 | `method_not_allowed` | Wrong HTTP method |
+| 413 | `payload_too_large` | Body over 5 MB |
+| 415 | `unsupported_media_type` | Unsupported `Content-Type` |
+| 422 | `invalid_activity`, `empty_track`, `insufficient_points`, `points_out_of_order`, `too_many_points` | Well-formed but invalid data |
+| 500 | `internal_error` | Unexpected failure, details only in CloudWatch |
+
+</details>
+
+<details><summary><b>Metric definitions</b></summary><br>
+
+| Metric | Definition |
+|---|---|
+| `distance_m` | Sum of haversine distances [[1]](#references) between consecutive points, with the IUGG mean Earth radius R = 6,371,008.8 m [[2]](#references) |
+| `moving_time_s` | Sum of segment durations with speed of at least 0.5 m/s |
+| `avg_speed_*`, `avg_pace_s_per_km` | `distance_m` divided by `moving_time_s`; pace is `null` when not moving |
+| `elevation` | Gain and loss with a 2 m hysteresis threshold; `null` if fewer than 2 points carry elevation |
+| `splits` | One per full kilometre; `time_s` is moving time inside the split, with boundaries interpolated within a segment; a trailing remainder over 1 m is a `partial` split |
+| `heart_rate.zones` | Seconds per zone (Z1 50 to 60% of max HR, up to Z5 at 90% and above); each segment is assigned by the mean of its end-point HRs; `coverage` is the fraction of elapsed time that had HR; `null` when no point has HR |
+
+Distance is computed as
+
+$$d = 2R \arcsin\left(\sqrt{\sin^2\frac{\Delta\varphi}{2} + \cos\varphi_1 \cos\varphi_2 \sin^2\frac{\Delta\lambda}{2}}\right)$$
+
+where $\varphi$ is latitude and $\lambda$ is longitude, in radians.
+
+</details>
+
