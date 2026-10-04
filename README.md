@@ -248,3 +248,41 @@ Analysis tests use tracks whose distances, splits and zones were computed by han
 Template tests parse `template.yaml` and check the security and cost posture: private encrypted bucket, least-privilege IAM, throttling that no allowed parameter can raise past the cap, and a DynamoDB schema identical to the one the tests run against.
 [docs/REGRESSION_DEMO.md](docs/REGRESSION_DEMO.md) lists five realistic bugs and the tests that catch each one.
 
+## CI and deployment
+
+<p align="center">
+<img src="docs/diagrams/cicd.svg" width="860" alt="Every push and pull request runs ruff, mypy, pytest with 115 tests and an 85% coverage floor, and a Docker build. A merge to main reruns the same workflow, then builds and pushes the image to ECR, runs sam deploy and smoke-tests the live API.">
+</p>
+
+The deploy workflow calls the CI workflow, so a deploy can never skip a check that pull requests run.
+It authenticates with GitHub's OIDC provider and a scoped IAM role, so the repository stores no AWS keys.
+Images are tagged with the commit SHA, and the smoke test runs against the URL the stack just output.
+
+## Cost
+
+Every resource is billed per request or per byte stored, so an idle stack costs close to nothing.
+The estimates use US East list prices at the time of writing: API Gateway REST at $3.50 per million requests, and Lambda at $0.20 per million requests plus about $0.0000167 per GB-second.
+
+| Activity | Approximate cost |
+|---|---|
+| Idle stack | About $0; stored items and the ECR image add cents per month |
+| One 500-request load test | Under $0.01 |
+| 10,000 requests | About $0.15 |
+| Worst case: a client holding the 50 req/s throttle all day | Tens of dollars per day |
+
+> [!IMPORTANT]
+> The API is unauthenticated, so the worst case above is possible for anyone who finds the URL.
+> AWS accounts created on or after 15 July 2025 get a credit-based Free plan instead of the old 12-month free tier; neither caps this.
+> Set a billing alarm, keep the URL private, lower the `THROTTLE_RATE_LIMIT` repository variable to shrink the worst case, and run `sam delete` when the API is not in use.
+
+## Limitations
+
+| Limitation | Effect | Mitigation |
+|---|---|---|
+| No authentication | Anyone with the URL can write data | Throttling, S3 expiry, billing alarm, `sam delete` when idle |
+| No delete endpoint | DynamoDB items persist until the stack is deleted | Raw S3 objects expire after 30 days |
+| One constant partition key on the list index | Fine at small scale, a hot partition at very high write rates | Shard the key if write volume grows |
+| DynamoDB failure after the S3 write | Leaves one orphaned raw object | Lifecycle rule removes it after 30 days |
+| No API Gateway access logs | Only the Lambda's own request log exists | Needs an account-level CloudWatch role |
+| Deployed latency not measured | Only local analysis time is reported | Run the load test, fill in [docs/RESULTS.md](docs/RESULTS.md) |
+
