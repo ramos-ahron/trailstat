@@ -193,3 +193,58 @@ where $\varphi$ is latitude and $\lambda$ is longitude, in radians.
 
 </details>
 
+## Results
+
+All numbers below are measured locally and rebuilt by scripts in this repository.
+Latency of the deployed API has not been measured yet; [docs/RESULTS.md](docs/RESULTS.md) is the template for those numbers.
+
+### What the API returns
+
+<p align="center">
+<img src="docs/diagrams/sample-analysis.svg" width="860" alt="Analysis of a synthetic 7.25 km run with 40.0 minutes of moving time: split paces vary between 5:03 and 5:59 per km with a 246 m partial split at 4:50, and most time falls in zones 3 (15.5 min) and 4 (14.1 min).">
+</p>
+
+This is the real output of `analyze()` for a generated 2,400-point run sampled at 1 Hz (`scripts/sample_activity.py`, seed 7).
+The run covers 7.25 km in 40.0 minutes of moving time, an average pace of 5:31 per km, with 91.7 m of climbing.
+The input is synthetic, so the chart shows the shape of the output, not the behaviour of a real athlete.
+
+### Analysis speed
+
+<p align="center">
+<img src="docs/diagrams/bench.svg" width="860" alt="Median time to parse, clean and analyse one upload: JSON 13.4 ms at 1,200 points, 122.9 ms at 10,000, 327.9 ms at 25,000 and 568.6 ms at 50,000; GPX 35.0, 333.4 and 902.1 ms at 1,200, 10,000 and 25,000 points. A 50,000-point GPX file is over the 5 MB body limit.">
+</p>
+
+Time grows roughly linearly with points, at about 11 to 13 µs per point for JSON and 29 to 36 µs per point for GPX.
+GPX costs 2.6 to 2.8 times as much as JSON at the same size, mostly in XML parsing.
+A 50,000-point GPX file is about 10 MB, so the API rejects it with 413 before any analysis.
+
+<details><summary><b>Benchmark table and conditions</b></summary><br>
+
+| Format | Points | Body | Median |
+|---|---:|---:|---:|
+| JSON | 1,200 | 115 KiB | 13.42 ms |
+| GPX | 1,200 | 243 KiB | 35.03 ms |
+| JSON | 10,000 | 955 KiB | 122.90 ms |
+| GPX | 10,000 | 2.0 MiB | 333.39 ms |
+| JSON | 25,000 | 2.3 MiB | 327.88 ms |
+| GPX | 25,000 | 4.9 MiB | 902.10 ms |
+| JSON | 50,000 | 4.7 MiB | 568.63 ms |
+
+Measured in process with Python 3.12.10 on a Windows laptop (Intel Family 6 Model 142), median of 15 runs after one warm-up, by `python -m scripts.bench_analysis`.
+Raw data: [docs/results/bench_local.json](docs/results/bench_local.json).
+This is a lower bound on API latency: it excludes API Gateway, Lambda start-up, the S3 and DynamoDB writes and the network.
+A 512 MB Lambda gets a fraction of one vCPU, so the same work will take longer there; that has not been measured.
+
+</details>
+
+### Test suite
+
+<p align="center">
+<img src="docs/diagrams/tests.svg" width="860" alt="115 pytest tests by file: 43 API tests, 38 parsing, 19 analysis, 8 template, 5 geodesy, 1 benchmark and 1 regression-counting test.">
+</p>
+
+API tests drive `lambda_handler` with API Gateway events against `moto`'s in-memory S3 and DynamoDB, so they exercise routing, validation, storage and error handling together.
+Analysis tests use tracks whose distances, splits and zones were computed by hand.
+Template tests parse `template.yaml` and check the security and cost posture: private encrypted bucket, least-privilege IAM, throttling that no allowed parameter can raise past the cap, and a DynamoDB schema identical to the one the tests run against.
+[docs/REGRESSION_DEMO.md](docs/REGRESSION_DEMO.md) lists five realistic bugs and the tests that catch each one.
+
