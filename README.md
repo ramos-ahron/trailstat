@@ -286,3 +286,108 @@ The estimates use US East list prices at the time of writing: API Gateway REST a
 | No API Gateway access logs | Only the Lambda's own request log exists | Needs an account-level CloudWatch role |
 | Deployed latency not measured | Only local analysis time is reported | Run the load test, fill in [docs/RESULTS.md](docs/RESULTS.md) |
 
+## Run it locally
+
+> [!IMPORTANT]
+> Everything in this section runs without an AWS account.
+> The repository does not contain a deployed stack's URL, load-test output or `regressions.csv`; those come from your own deployment.
+
+```mermaid
+flowchart LR
+  A[uv venv + install] --> B[quality gates]
+  B --> C[local server<br/>moto in memory]
+  C --> D[smoke test]
+  B --> E[benchmark<br/>bench_local.json]
+  E --> F[diagrams<br/>docs/diagrams/*.svg]
+```
+
+```bash
+uv venv -p 3.12 .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+uv pip install -r requirements-dev.txt
+
+# quality gates, the same as CI
+ruff check . && ruff format --check . && mypy
+pytest --cov --cov-fail-under=85
+
+# API on http://127.0.0.1:8000 with in-memory S3 and DynamoDB
+python -m scripts.local_server
+python -m scripts.smoke_test http://127.0.0.1:8000      # in a second terminal
+
+# benchmark, then rebuild every chart and diagram from the code and data
+python -m scripts.bench_analysis
+python docs/diagrams/generate.py
+
+# build the Lambda image and invoke it through the Runtime Interface Emulator (needs Docker)
+./scripts/local_container_test.sh
+```
+
+The container test uses the Lambda Runtime Interface Emulator bundled in the AWS base image.
+
+## Deploy
+
+Everything happens in your own AWS account.
+
+1. Create an ECR repository and apply [docs/aws/ecr-lifecycle-policy.json](docs/aws/ecr-lifecycle-policy.json).
+2. Create the GitHub OIDC provider and a deploy role from [docs/aws/github-oidc-trust-policy.json](docs/aws/github-oidc-trust-policy.json) and [docs/aws/deploy-role-policy.json](docs/aws/deploy-role-policy.json), replacing the `<PLACEHOLDERS>`.
+3. Set the repository variables `AWS_ROLE_ARN`, `AWS_REGION`, `ECR_REPOSITORY` and `STACK_NAME`, and optionally `THROTTLE_RATE_LIMIT` (default 50) and `THROTTLE_BURST_LIMIT` (default 100).
+4. Push to `main`. `deploy.yml` tests, builds, pushes to ECR, runs `sam deploy`, then smoke-tests.
+
+To make a failing CI run block the merge, require the `ci` status check on `main` in the branch protection settings.
+
+## Repository layout
+
+```text
+trailstat/
+├── .github/workflows/
+│   ├── ci.yml                 lint, types, tests and Docker build on every push and PR
+│   └── deploy.yml             reruns CI, then ECR push, sam deploy and smoke test on main
+├── docs/
+│   ├── ARCHITECTURE.md        design decisions and cost
+│   ├── REGRESSION_DEMO.md     bugs CI catches, and how to count them honestly
+│   ├── RESULTS.md             template for deployed measurements
+│   ├── aws/                   IAM trust and deploy policies, ECR lifecycle policy
+│   ├── diagrams/              SVG diagrams and generate.py, which rebuilds them
+│   └── results/               bench_local.json, the benchmark data behind the charts
+├── scripts/
+│   ├── local_server.py        the API on localhost with in-memory AWS
+│   ├── smoke_test.py          end-to-end checks for a local or deployed URL
+│   ├── bench_analysis.py      local analysis benchmark
+│   ├── sample_activity.py     deterministic synthetic runs for tests and benchmarks
+│   ├── rie_check.py           invokes the container through the Runtime Interface Emulator
+│   ├── local_container_test.sh  builds the image and runs rie_check against it
+│   ├── count_regressions.py   lists PRs with failed CI for regression counting
+│   ├── httpclient.py          small stdlib HTTP helper for the scripts above
+│   └── loadtest/              locust load test with exact percentiles
+├── src/trailstat/
+│   ├── handler.py             Lambda entry point: routing, body handling, error responses
+│   ├── parsing.py             JSON and GPX parsing with per-field validation
+│   ├── analysis.py            pure metric functions: distance, splits, elevation, HR zones
+│   ├── geo.py                 haversine distance
+│   ├── storage.py             S3 and DynamoDB access, pagination cursors
+│   ├── models.py              Point and ParsedActivity types
+│   └── errors.py              ApiError, the only error shown to clients
+├── tests/                     115 pytest tests against moto, plus fixtures and builders
+├── Dockerfile                 Lambda container image
+├── template.yaml              SAM template: API Gateway, Lambda, S3, DynamoDB, IAM, logs
+├── pyproject.toml             ruff, mypy, pytest and coverage settings
+├── requirements.txt           pinned runtime dependencies, baked into the image
+├── requirements-dev.txt       pinned test and lint dependencies
+├── .gitattributes             LF line endings for every checkout
+└── LICENSE                    MIT
+```
+
+## Future work
+
+- [ ] Measure deployed latency with the load test and publish it in [docs/RESULTS.md](docs/RESULTS.md).
+- [ ] Optional API-key requirement, to bound cost without deleting the stack.
+- [ ] A `DELETE /activities/{id}` endpoint.
+- [ ] API Gateway access logging.
+
+## References
+
+1. R. W. Sinnott, "Virtues of the Haversine", *Sky and Telescope* 68(2), p. 159, 1984.
+2. H. Moritz, "Geodetic Reference System 1980", *Journal of Geodesy* 74, pp. 128 to 133, 2000.
+
+## License
+
+[MIT](LICENSE)
