@@ -1,12 +1,3 @@
-"""List CI failures on pull requests so you can count GENUINE regressions caught pre-release.
-
-    gh auth login                      # once
-    python -m scripts.count_regressions [--repo OWNER/REPO] [--out regressions.csv]
-
-This does NOT decide what counts as a regression. It finds every pull request whose `ci`
-workflow failed on at least one commit and writes a CSV with an empty `genuine` column that YOU
-fill in using the rules in docs/REGRESSION_DEMO.md. Report only the rows you marked `y`."""
-
 from __future__ import annotations
 
 import argparse

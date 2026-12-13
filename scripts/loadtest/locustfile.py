@@ -1,24 +1,3 @@
-"""Load test: sends a fixed number of REAL analysis requests (POST /activities) and prints a
-copy-paste-ready summary with exact p50/p95/p99 latency.
-
-Run via scripts/loadtest/run.sh (recommended) or:
-    PYTHONPATH=. LT_TOTAL=500 LT_USERS=5 LT_RPS=20 \
-      locust -f scripts/loadtest/locustfile.py --headless --host https://<api>/prod \
-      -u 5 -r 5 --only-summary
-
-Environment variables:
-    LT_TOTAL   total requests to send                          (default 500)
-    LT_USERS   concurrent simulated users; must equal -u       (default 5)
-    LT_RPS     target aggregate requests/second; keep < 50     (default 20)
-    LT_POINTS  GPS points per activity                         (default 1200 = 20 min at 1 Hz)
-    LT_FORMAT  json | gpx | mixed                              (default mixed)
-    LT_WARMUP  first N completed requests excluded from latency percentiles (default 0).
-               They are still counted in requests/errors. Report this number if you change it.
-
-Definitions: "served" = HTTP 201. "errors" = any other status or a connection failure.
-Percentiles use the nearest-rank method over served requests, in client-observed milliseconds
-(includes network time from the machine running the test, and any Lambda cold starts)."""
-
 from __future__ import annotations
 
 import json

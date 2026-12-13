@@ -1,5 +1,3 @@
-"""API-level tests. S3 and DynamoDB are mocked with moto; every endpoint is exercised."""
-
 from __future__ import annotations
 
 import base64

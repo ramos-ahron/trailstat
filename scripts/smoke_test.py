@@ -1,7 +1,3 @@
-"""Post-deploy smoke test.  Usage: python -m scripts.smoke_test https://<api-id>.execute-api...
-
-Exits non-zero on the first failed check. Creates ONE activity in the target environment."""
-
 from __future__ import annotations
 
 import json

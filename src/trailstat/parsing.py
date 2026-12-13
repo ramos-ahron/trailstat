@@ -1,5 +1,3 @@
-"""Parse uploaded activities (JSON or GPX) into `Point`s, validating every field."""
-
 from __future__ import annotations
 
 import json

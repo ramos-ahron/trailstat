@@ -1,6 +1,3 @@
-"""Test data builders. All fixtures are built on the equator so that distances are exact:
-on the equator the haversine distance equals R * delta_longitude (radians)."""
-
 from __future__ import annotations
 
 import json

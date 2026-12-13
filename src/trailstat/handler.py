@@ -1,5 +1,3 @@
-"""AWS Lambda entry point for API Gateway (REST API, Lambda proxy integration)."""
-
 from __future__ import annotations
 
 import base64

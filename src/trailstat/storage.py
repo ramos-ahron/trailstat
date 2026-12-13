@@ -1,5 +1,3 @@
-"""S3 / DynamoDB access. Clients are created lazily and cached across warm invocations."""
-
 from __future__ import annotations
 
 import base64

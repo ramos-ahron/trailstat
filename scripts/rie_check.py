@@ -1,8 +1,3 @@
-"""Exercise a Lambda container through the Runtime Interface Emulator.
-
-Usage: python -m scripts.rie_check [--url http://localhost:9000/2015-03-31/functions/function/invocations]
-Sends API Gateway proxy events (POST, GET, list, health) and asserts on the responses."""
-
 from __future__ import annotations
 
 import argparse

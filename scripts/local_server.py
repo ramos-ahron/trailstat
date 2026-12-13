@@ -1,11 +1,3 @@
-"""Run the API locally with in-memory mocked AWS (moto). No Docker, no AWS credentials.
-
-    python -m scripts.local_server [--port 8000]
-
-Serves the same routes as the deployed API (without the /prod stage prefix) and also emulates the
-Lambda Runtime Interface Emulator invocation endpoint, so `scripts.rie_check` can run against it.
-Data lives in memory and is lost when the process exits."""
-
 from __future__ import annotations
 
 import argparse

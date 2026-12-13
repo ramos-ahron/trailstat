@@ -1,5 +1,3 @@
-"""Shared helpers: AWS resource creation (mirrors template.yaml) and API Gateway event builder."""
-
 from __future__ import annotations
 
 import base64

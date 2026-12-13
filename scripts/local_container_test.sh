@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Build the Lambda container image and invoke it through the Lambda Runtime Interface Emulator
-# (RIE, bundled in the AWS base image). S3 + DynamoDB are provided by a local moto server, so no
-# AWS account or credentials are involved.
-#
-# Requirements: Docker, and the dev dependencies (pip install -r requirements-dev.txt).
-# Usage:  ./scripts/local_container_test.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

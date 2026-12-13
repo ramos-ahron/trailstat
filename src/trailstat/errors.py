@@ -1,5 +1,3 @@
-"""API error type. Anything raised as ApiError is safe to show to the client."""
-
 from __future__ import annotations
 
 

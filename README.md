@@ -35,19 +35,27 @@ Every merge to `main` is tested, built, pushed to ECR, deployed with SAM and smo
 
 ## Contents
 
-- [Why](#why)
-- [Architecture](#architecture)
-- [API reference](#api-reference)
-- [Results](#results)
-- [CI and deployment](#ci-and-deployment)
-- [Cost](#cost)
-- [Limitations](#limitations)
-- [Run it locally](#run-it-locally)
-- [Deploy](#deploy)
-- [Repository layout](#repository-layout)
-- [Future work](#future-work)
-- [References](#references)
-- [License](#license)
+- [trailstat](#trailstat)
+  - [Highlights](#highlights)
+  - [Contents](#contents)
+  - [Why](#why)
+  - [Architecture](#architecture)
+    - [How a request is processed](#how-a-request-is-processed)
+  - [API reference](#api-reference)
+    - [`POST /activities`](#post-activities)
+  - [Results](#results)
+    - [What the API returns](#what-the-api-returns)
+    - [Analysis speed](#analysis-speed)
+    - [Test suite](#test-suite)
+  - [CI and deployment](#ci-and-deployment)
+  - [Cost](#cost)
+  - [Limitations](#limitations)
+  - [Run it locally](#run-it-locally)
+  - [Deploy](#deploy)
+  - [Repository layout](#repository-layout)
+  - [Future work](#future-work)
+  - [References](#references)
+  - [License](#license)
 
 ## Why
 
@@ -55,12 +63,12 @@ Fitness apps export tracks as GPX or JSON, and most of what people want from the
 trailstat computes those numbers behind a small HTTP API, with each metric defined precisely enough to test against hand-checked fixtures.
 It is also a compact, complete example of a production-shaped serverless service: input validation, least-privilege IAM, cost guards, typed Python, and a CI/CD pipeline that gates deploys on the same checks as pull requests.
 
-| Question | Answer |
-|---|---|
-| How far, how fast, how much climbing? | Haversine distance, moving time and pace, hysteresis-filtered elevation gain and loss |
-| How did pace change over the activity? | Per-kilometre splits with interpolated boundaries and a flagged partial split |
-| How hard was it? | Time in five heart-rate zones, weighted by segment duration |
-| Can I get it back later? | `GET /activities/{id}` and a newest-first paginated list |
+| Question                               | Answer                                                                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| How far, how fast, how much climbing?  | Haversine distance, moving time and pace, hysteresis-filtered elevation gain and loss |
+| How did pace change over the activity? | Per-kilometre splits with interpolated boundaries and a flagged partial split         |
+| How hard was it?                       | Time in five heart-rate zones, weighted by segment duration                           |
+| Can I get it back later?               | `GET /activities/{id}` and a newest-first paginated list                              |
 
 ## Architecture
 
@@ -68,14 +76,14 @@ The diagram at the top shows the deployed system.
 One Lambda function serves all four routes through an internal router, because four small routes do not justify four functions.
 The only always-on cost is storage, since every service is billed per request.
 
-| Resource | Configuration | Why |
-|---|---|---|
-| API Gateway (REST) | Lambda proxy, throttled to 50 req/s and burst 100 by default | Caps the worst-case bill of an unauthenticated API |
-| Lambda | Container image, Python 3.12, 512 MB, 10 s timeout | The same image runs in CI, in the local Runtime Interface Emulator and in AWS |
-| S3 | Private, SSE-S3, TLS-only bucket policy, raw uploads expire after 30 days | Keeps the original file for debugging without keeping it forever |
-| DynamoDB | On-demand, one item per analysis, GSI on `created_at` | Newest-first listing with a `Query` instead of a `Scan` |
-| IAM | Function may only `PutObject` under `raw/`, `PutItem`/`GetItem` on the table, `Query` on the index | Least privilege; a test fails on any wildcard action or resource |
-| CloudWatch Logs | One JSON line per request, 7-day retention | Status, route and duration per request; tracebacks never leave the logs |
+| Resource           | Configuration                                                                                      | Why                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| API Gateway (REST) | Lambda proxy, throttled to 50 req/s and burst 100 by default                                       | Caps the worst-case bill of an unauthenticated API                            |
+| Lambda             | Container image, Python 3.12, 512 MB, 10 s timeout                                                 | The same image runs in CI, in the local Runtime Interface Emulator and in AWS |
+| S3                 | Private, SSE-S3, TLS-only bucket policy, raw uploads expire after 30 days                          | Keeps the original file for debugging without keeping it forever              |
+| DynamoDB           | On-demand, one item per analysis, GSI on `created_at`                                              | Newest-first listing with a `Query` instead of a `Scan`                       |
+| IAM                | Function may only `PutObject` under `raw/`, `PutItem`/`GetItem` on the table, `Query` on the index | Least privilege; a test fails on any wildcard action or resource              |
+| CloudWatch Logs    | One JSON line per request, 7-day retention                                                         | Status, route and duration per request; tracebacks never leave the logs       |
 
 ### How a request is processed
 
@@ -92,14 +100,14 @@ If the DynamoDB write fails after the S3 write, the raw object is orphaned until
 The full table, with the reasoning for each choice, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 The short version:
 
-| Decision | Choice |
-|---|---|
-| Out-of-order timestamps | Rejected with 422, because silently re-sorting hides corrupt data |
-| Duplicate timestamps | Later duplicates dropped and counted in `duplicate_points_dropped` |
-| XML parsing | `defusedxml`, which blocks entity-expansion attacks |
-| Result storage | Full analysis as a JSON string, summary fields as native attributes, to avoid float and `Decimal` pitfalls |
-| Pagination | Opaque base64 cursor; a tampered cursor returns 400 |
-| Local development | `moto` in process, so no Docker or AWS account is needed |
+| Decision                | Choice                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Out-of-order timestamps | Rejected with 422, because silently re-sorting hides corrupt data                                          |
+| Duplicate timestamps    | Later duplicates dropped and counted in `duplicate_points_dropped`                                         |
+| XML parsing             | `defusedxml`, which blocks entity-expansion attacks                                                        |
+| Result storage          | Full analysis as a JSON string, summary fields as native attributes, to avoid float and `Decimal` pitfalls |
+| Pagination              | Opaque base64 cursor; a tampered cursor returns 400                                                        |
+| Local development       | `moto` in process, so no Docker or AWS account is needed                                                   |
 
 </details>
 
@@ -109,12 +117,12 @@ Base URL: `https://<api-id>.execute-api.<region>.amazonaws.com/prod`, printed as
 All responses are JSON.
 Errors look like `{"error": {"code": "invalid_activity", "message": "points[3].lat must be ...", "request_id": "..."}}` and never contain a stack trace.
 
-| Method and path | Purpose | Success |
-|---|---|---|
-| `POST /activities` | Analyse and store an activity | 201 with the analysis |
-| `GET /activities/{id}` | Fetch one stored analysis | 200 |
-| `GET /activities?limit=20&cursor=…` | Newest-first summaries, `limit` 1 to 100 | 200 with `items` and `next_cursor` |
-| `GET /health` | Liveness, does not touch AWS | 200 `{"status": "ok", "version": "1.0.0"}` |
+| Method and path                     | Purpose                                  | Success                                    |
+| ----------------------------------- | ---------------------------------------- | ------------------------------------------ |
+| `POST /activities`                  | Analyse and store an activity            | 201 with the analysis                      |
+| `GET /activities/{id}`              | Fetch one stored analysis                | 200                                        |
+| `GET /activities?limit=20&cursor=…` | Newest-first summaries, `limit` 1 to 100 | 200 with `items` and `next_cursor`         |
+| `GET /health`                       | Liveness, does not touch AWS             | 200 `{"status": "ok", "version": "1.0.0"}` |
 
 ### `POST /activities`
 
@@ -140,17 +148,47 @@ curl -X POST "$API/activities?max_hr=185" -H 'Content-Type: application/gpx+xml'
 
 ```json
 {
-  "id": "0b6f…", "created_at": "2026-01-01T12:00:00.123456+00:00", "name": "Lunch run",
-  "source_format": "json", "raw_object_key": "raw/0b6f….json",
+  "id": "0b6f…",
+  "created_at": "2026-01-01T12:00:00.123456+00:00",
+  "name": "Lunch run",
+  "source_format": "json",
+  "raw_object_key": "raw/0b6f….json",
   "analysis": {
-    "started_at": "…", "point_count": 1200, "duplicate_points_dropped": 0,
-    "distance_m": 3611.43, "elapsed_time_s": 1199.0, "moving_time_s": 1199.0,
-    "avg_speed_mps": 3.012, "avg_speed_kmh": 10.84, "avg_pace_s_per_km": 332.0,
-    "elevation": {"gain_m": 54.7, "loss_m": 25.5},
-    "splits": [{"km": 1, "distance_m": 1000.0, "time_s": 303.14, "pace_s_per_km": 303.14, "partial": false}],
-    "heart_rate": {"avg_bpm": 144.5, "max_bpm": 168, "max_hr_used": 190, "coverage": 1.0,
-                   "below_zone_1_seconds": 0.0,
-                   "zones": [{"zone": 1, "name": "Recovery", "min_pct": 50, "max_pct": 60, "seconds": 0.0}]}
+    "started_at": "…",
+    "point_count": 1200,
+    "duplicate_points_dropped": 0,
+    "distance_m": 3611.43,
+    "elapsed_time_s": 1199.0,
+    "moving_time_s": 1199.0,
+    "avg_speed_mps": 3.012,
+    "avg_speed_kmh": 10.84,
+    "avg_pace_s_per_km": 332.0,
+    "elevation": { "gain_m": 54.7, "loss_m": 25.5 },
+    "splits": [
+      {
+        "km": 1,
+        "distance_m": 1000.0,
+        "time_s": 303.14,
+        "pace_s_per_km": 303.14,
+        "partial": false
+      }
+    ],
+    "heart_rate": {
+      "avg_bpm": 144.5,
+      "max_bpm": 168,
+      "max_hr_used": 190,
+      "coverage": 1.0,
+      "below_zone_1_seconds": 0.0,
+      "zones": [
+        {
+          "zone": 1,
+          "name": "Recovery",
+          "min_pct": 50,
+          "max_pct": 60,
+          "seconds": 0.0
+        }
+      ]
+    }
   }
 }
 ```
@@ -162,28 +200,28 @@ curl -X POST "$API/activities?max_hr=185" -H 'Content-Type: application/gpx+xml'
 
 <details><summary><b>Error codes</b></summary><br>
 
-| Status | `code` | When |
-|---|---|---|
-| 400 | `invalid_json`, `invalid_gpx`, `empty_body`, `invalid_body`, `invalid_query`, `invalid_cursor`, `invalid_id` | Malformed request |
-| 404 | `not_found` | Unknown activity or route |
-| 405 | `method_not_allowed` | Wrong HTTP method |
-| 413 | `payload_too_large` | Body over 5 MB |
-| 415 | `unsupported_media_type` | Unsupported `Content-Type` |
-| 422 | `invalid_activity`, `empty_track`, `insufficient_points`, `points_out_of_order`, `too_many_points` | Well-formed but invalid data |
-| 500 | `internal_error` | Unexpected failure, details only in CloudWatch |
+| Status | `code`                                                                                                       | When                                           |
+| ------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| 400    | `invalid_json`, `invalid_gpx`, `empty_body`, `invalid_body`, `invalid_query`, `invalid_cursor`, `invalid_id` | Malformed request                              |
+| 404    | `not_found`                                                                                                  | Unknown activity or route                      |
+| 405    | `method_not_allowed`                                                                                         | Wrong HTTP method                              |
+| 413    | `payload_too_large`                                                                                          | Body over 5 MB                                 |
+| 415    | `unsupported_media_type`                                                                                     | Unsupported `Content-Type`                     |
+| 422    | `invalid_activity`, `empty_track`, `insufficient_points`, `points_out_of_order`, `too_many_points`           | Well-formed but invalid data                   |
+| 500    | `internal_error`                                                                                             | Unexpected failure, details only in CloudWatch |
 
 </details>
 
 <details><summary><b>Metric definitions</b></summary><br>
 
-| Metric | Definition |
-|---|---|
-| `distance_m` | Sum of haversine distances [[1]](#references) between consecutive points, with the IUGG mean Earth radius R = 6,371,008.8 m [[2]](#references) |
-| `moving_time_s` | Sum of segment durations with speed of at least 0.5 m/s |
-| `avg_speed_*`, `avg_pace_s_per_km` | `distance_m` divided by `moving_time_s`; pace is `null` when not moving |
-| `elevation` | Gain and loss with a 2 m hysteresis threshold; `null` if fewer than 2 points carry elevation |
-| `splits` | One per full kilometre; `time_s` is moving time inside the split, with boundaries interpolated within a segment; a trailing remainder over 1 m is a `partial` split |
-| `heart_rate.zones` | Seconds per zone (Z1 50 to 60% of max HR, up to Z5 at 90% and above); each segment is assigned by the mean of its end-point HRs; `coverage` is the fraction of elapsed time that had HR; `null` when no point has HR |
+| Metric                             | Definition                                                                                                                                                                                                           |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `distance_m`                       | Sum of haversine distances [[1]](#references) between consecutive points, with the IUGG mean Earth radius R = 6,371,008.8 m [[2]](#references)                                                                       |
+| `moving_time_s`                    | Sum of segment durations with speed of at least 0.5 m/s                                                                                                                                                              |
+| `avg_speed_*`, `avg_pace_s_per_km` | `distance_m` divided by `moving_time_s`; pace is `null` when not moving                                                                                                                                              |
+| `elevation`                        | Gain and loss with a 2 m hysteresis threshold; `null` if fewer than 2 points carry elevation                                                                                                                         |
+| `splits`                           | One per full kilometre; `time_s` is moving time inside the split, with boundaries interpolated within a segment; a trailing remainder over 1 m is a `partial` split                                                  |
+| `heart_rate.zones`                 | Seconds per zone (Z1 50 to 60% of max HR, up to Z5 at 90% and above); each segment is assigned by the mean of its end-point HRs; `coverage` is the fraction of elapsed time that had HR; `null` when no point has HR |
 
 Distance is computed as
 
@@ -204,7 +242,7 @@ Latency of the deployed API has not been measured yet; [docs/RESULTS.md](docs/RE
 <img src="docs/diagrams/sample-analysis.svg" width="860" alt="Analysis of a synthetic 7.25 km run with 40.0 minutes of moving time: split paces vary between 5:03 and 5:59 per km with a 246 m partial split at 4:50, and most time falls in zones 3 (15.5 min) and 4 (14.1 min).">
 </p>
 
-This is the real output of `analyze()` for a generated 2,400-point run sampled at 1 Hz (`scripts/sample_activity.py`, seed 7).
+This is the output of `analyze()` for a generated 2,400-point run sampled at 1 Hz (`scripts/sample_activity.py`, seed 7).
 The run covers 7.25 km in 40.0 minutes of moving time, an average pace of 5:31 per km, with 91.7 m of climbing.
 The input is synthetic, so the chart shows the shape of the output, not the behaviour of a real athlete.
 
@@ -220,15 +258,15 @@ A 50,000-point GPX file is about 10 MB, so the API rejects it with 413 before an
 
 <details><summary><b>Benchmark table and conditions</b></summary><br>
 
-| Format | Points | Body | Median |
-|---|---:|---:|---:|
-| JSON | 1,200 | 115 KiB | 13.42 ms |
-| GPX | 1,200 | 243 KiB | 35.03 ms |
-| JSON | 10,000 | 955 KiB | 122.90 ms |
-| GPX | 10,000 | 2.0 MiB | 333.39 ms |
-| JSON | 25,000 | 2.3 MiB | 327.88 ms |
-| GPX | 25,000 | 4.9 MiB | 902.10 ms |
-| JSON | 50,000 | 4.7 MiB | 568.63 ms |
+| Format | Points |    Body |    Median |
+| ------ | -----: | ------: | --------: |
+| JSON   |  1,200 | 115 KiB |  13.42 ms |
+| GPX    |  1,200 | 243 KiB |  35.03 ms |
+| JSON   | 10,000 | 955 KiB | 122.90 ms |
+| GPX    | 10,000 | 2.0 MiB | 333.39 ms |
+| JSON   | 25,000 | 2.3 MiB | 327.88 ms |
+| GPX    | 25,000 | 4.9 MiB | 902.10 ms |
+| JSON   | 50,000 | 4.7 MiB | 568.63 ms |
 
 Measured in process with Python 3.12.10 on a Windows laptop (Intel Family 6 Model 142), median of 15 runs after one warm-up, by `python -m scripts.bench_analysis`.
 Raw data: [docs/results/bench_local.json](docs/results/bench_local.json).
@@ -263,12 +301,12 @@ Images are tagged with the commit SHA, and the smoke test runs against the URL t
 Every resource is billed per request or per byte stored, so an idle stack costs close to nothing.
 The estimates use US East list prices at the time of writing: API Gateway REST at $3.50 per million requests, and Lambda at $0.20 per million requests plus about $0.0000167 per GB-second.
 
-| Activity | Approximate cost |
-|---|---|
-| Idle stack | About $0; stored items and the ECR image add cents per month |
-| One 500-request load test | Under $0.01 |
-| 10,000 requests | About $0.15 |
-| Worst case: a client holding the 50 req/s throttle all day | Tens of dollars per day |
+| Activity                                                   | Approximate cost                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------ |
+| Idle stack                                                 | About $0; stored items and the ECR image add cents per month |
+| One 500-request load test                                  | Under $0.01                                                  |
+| 10,000 requests                                            | About $0.15                                                  |
+| Worst case: a client holding the 50 req/s throttle all day | Tens of dollars per day                                      |
 
 > [!IMPORTANT]
 > The API is unauthenticated, so the worst case above is possible for anyone who finds the URL.
@@ -277,14 +315,14 @@ The estimates use US East list prices at the time of writing: API Gateway REST a
 
 ## Limitations
 
-| Limitation | Effect | Mitigation |
-|---|---|---|
-| No authentication | Anyone with the URL can write data | Throttling, S3 expiry, billing alarm, `sam delete` when idle |
-| No delete endpoint | DynamoDB items persist until the stack is deleted | Raw S3 objects expire after 30 days |
-| One constant partition key on the list index | Fine at small scale, a hot partition at very high write rates | Shard the key if write volume grows |
-| DynamoDB failure after the S3 write | Leaves one orphaned raw object | Lifecycle rule removes it after 30 days |
-| No API Gateway access logs | Only the Lambda's own request log exists | Needs an account-level CloudWatch role |
-| Deployed latency not measured | Only local analysis time is reported | Run the load test, fill in [docs/RESULTS.md](docs/RESULTS.md) |
+| Limitation                                   | Effect                                                        | Mitigation                                                    |
+| -------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| No authentication                            | Anyone with the URL can write data                            | Throttling, S3 expiry, billing alarm, `sam delete` when idle  |
+| No delete endpoint                           | DynamoDB items persist until the stack is deleted             | Raw S3 objects expire after 30 days                           |
+| One constant partition key on the list index | Fine at small scale, a hot partition at very high write rates | Shard the key if write volume grows                           |
+| DynamoDB failure after the S3 write          | Leaves one orphaned raw object                                | Lifecycle rule removes it after 30 days                       |
+| No API Gateway access logs                   | Only the Lambda's own request log exists                      | Needs an account-level CloudWatch role                        |
+| Deployed latency not measured                | Only local analysis time is reported                          | Run the load test, fill in [docs/RESULTS.md](docs/RESULTS.md) |
 
 ## Run it locally
 
@@ -385,8 +423,8 @@ trailstat/
 
 ## References
 
-1. R. W. Sinnott, "Virtues of the Haversine", *Sky and Telescope* 68(2), p. 159, 1984.
-2. H. Moritz, "Geodetic Reference System 1980", *Journal of Geodesy* 74, pp. 128 to 133, 2000.
+1. R. W. Sinnott, "Virtues of the Haversine", _Sky and Telescope_ 68(2), p. 159, 1984.
+2. H. Moritz, "Geodetic Reference System 1980", _Journal of Geodesy_ 74, pp. 128 to 133, 2000.
 
 ## License
 

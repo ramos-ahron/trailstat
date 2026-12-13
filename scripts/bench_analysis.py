@@ -1,11 +1,3 @@
-"""Benchmark the in-process analysis path (parse -> clean -> analyse), with no AWS and no network.
-
-    python -m scripts.bench_analysis [--out docs/results/bench_local.json] [--repeats 15]
-
-Measures what the Lambda spends CPU on for one upload, so it is a lower bound on API latency:
-it excludes API Gateway, Lambda start-up, S3/DynamoDB writes and the network.
-Each size is timed `--repeats` times after one warm-up run; the median is reported."""
-
 from __future__ import annotations
 
 import argparse

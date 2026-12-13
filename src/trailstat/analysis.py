@@ -1,17 +1,3 @@
-"""Activity analysis: pure functions, no I/O.
-
-Definitions (also documented in the README):
-* distance        sum of haversine distances between consecutive points (all segments).
-* elapsed time    last timestamp - first timestamp.
-* moving time     sum of segment durations whose speed is >= MOVING_SPEED_MPS.
-* avg speed/pace  total distance / moving time (None when moving time is zero).
-* elevation       gain/loss with a hysteresis threshold; None if < 2 points carry elevation.
-* splits          per full kilometre of distance; split time is the *moving* time spent in it.
-                  A trailing partial split (> 1 m) is included and flagged ``partial``.
-* HR zones        time-weighted: each segment is assigned to the zone of the mean of its end
-                  HRs (or the one available HR). Segments with no HR are not counted.
-"""
-
 from __future__ import annotations
 
 from bisect import bisect_left

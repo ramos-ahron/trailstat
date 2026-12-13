@@ -1,5 +1,3 @@
-"""Deterministic synthetic activities (stdlib only) for smoke tests, RIE checks and load tests."""
-
 from __future__ import annotations
 
 import math

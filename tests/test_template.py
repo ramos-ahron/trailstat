@@ -1,5 +1,3 @@
-"""Static checks on template.yaml: security/cost posture and agreement with the moto test schema."""
-
 from __future__ import annotations
 
 from pathlib import Path

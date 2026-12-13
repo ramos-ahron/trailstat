@@ -1,5 +1,3 @@
-"""Plain data types shared by parsing and analysis."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -1,8 +1,3 @@
-"""Analysis math against hand-checked expected values.
-
-Most fixtures use 500 m steps every 100 s (5 m/s = 18 km/h = 200 s/km) on the equator.
-"""
-
 import pytest
 
 from tests.factories import eq_point, steady_track
